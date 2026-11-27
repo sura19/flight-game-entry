@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky Courier — Island Run</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0a1428;
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    width: 1280px;
+    height: 720px;
+    max-width: 100vw;
+    max-height: 100vh;
+    background: #1d2f66;
+    cursor: crosshair;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720"></canvas>
+<script type="module">
+  import { createGame, startLoop, runShotSteps } from './src/main.js';
+  import { setupShot, shotFromQuery, seedFromQuery } from './src/shots.js';
+
+  const canvas = document.getElementById('game');
+  const game = createGame(canvas, seedFromQuery());
+  window.__game = game; // debug hook: lets a test read state, score and stage
+  const shot = shotFromQuery();
+  if (shot) {
+    // Screenshot mode: a fixed setup, a fixed number of steps, one frame.
+    const steps = setupShot(game, shot);
+    runShotSteps(game, steps);
+    document.title = 'Sky Courier — shot ' + shot;
+  } else {
+    // ?auto=1 runs the attract mode: the autopilot flies the whole route.
+    if (new URLSearchParams(window.location.search).get('auto') === '1') {
+      game.demo = true;
+      game.autopilot = 'cruise';
+    }
+    startLoop(game);
+  }
+</script>
+</body>
+</html>
