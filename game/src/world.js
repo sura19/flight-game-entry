@@ -30,10 +30,12 @@ export function runwayAt(world, x) {
 export function buildWorld(seed) {
   const rand = mulberry32(seed);
   const islandDefs = [
-    { cx: 500, halfWidth: 620, peak: 540, runwayHalf: 230 },
-    { cx: 3300, halfWidth: 660, peak: 520, runwayHalf: 240 },
-    { cx: 6100, halfWidth: 640, peak: 535, runwayHalf: 230 },
-    { cx: 8900, halfWidth: 680, peak: 515, runwayHalf: 250 },
+    // Peaks spread further apart than before, so each island has its own
+    // silhouette instead of four near-identical humps.
+    { cx: 500, halfWidth: 620, peak: 500, runwayHalf: 230 },
+    { cx: 3300, halfWidth: 690, peak: 545, runwayHalf: 240 },
+    { cx: 6100, halfWidth: 610, peak: 520, runwayHalf: 230 },
+    { cx: 8900, halfWidth: 700, peak: 560, runwayHalf: 250 },
   ];
   const islands = islandDefs.map((def) => {
     const trees = [];
@@ -77,12 +79,13 @@ export function buildWorld(seed) {
     }
   });
 
-  // Fair-weather clouds drifting over the sea.
+  // Fair-weather clouds drifting over the sea: more of them, spread
+  // deeper through the sky, so the upper frame is never empty blue.
   const clouds = [];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 22; i++) {
     clouds.push({
       x: range(rand, 0, WORLD.length),
-      y: range(rand, 55, 250),
+      y: range(rand, 50, 300),
       scale: range(rand, 0.7, 1.6),
       speed: range(rand, 4, 11),
     });

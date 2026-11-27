@@ -24,6 +24,15 @@ export function setupShot(game, name) {
   if (name === 'start') {
     game.state = 'title';
     parkOnRunway(game, 0);
+    // The first ring of hop 1 sits at the right edge of the title frame
+    // and is drawn half cut off; the title screen needs no ring, so hide
+    // it here. startGame resets every ring when play begins, so this has
+    // no effect on gameplay.
+    let firstRing = null;
+    for (const ring of game.world.rings) {
+      if (ring.stage === 0 && (!firstRing || ring.x < firstRing.x)) firstRing = ring;
+    }
+    if (firstRing) firstRing.taken = true;
     return 0; // no steps: the title frame is the shot
   }
   if (name === 'play') {
@@ -37,7 +46,7 @@ export function setupShot(game, name) {
       if (ring.stage === 0 && ring.x < 2000) ring.taken = true;
     }
     game.ringsTaken = 2;
-    game.plane.x = 1500;
+    game.plane.x = 1440;
     game.plane.y = 430;
     game.plane.vx = 330;
     game.plane.vy = 0;
@@ -47,8 +56,8 @@ export function setupShot(game, name) {
     game.plane.hull = 100;
     game.plane._groundY = WORLD.seaLevel;
     game.score = 340;
-    game.camera.x = clamp(1500 - 380, 0, WORLD.length - 1280);
-    game.maxX = 1500;
+    game.camera.x = clamp(1440 - 380, 0, WORLD.length - 1280);
+    game.maxX = 1440;
     return 120; // 2 s of autopilot flight, toward the third ring
   }
   if (name === 'approach') {

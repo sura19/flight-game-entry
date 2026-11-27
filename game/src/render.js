@@ -53,19 +53,47 @@ function drawSky(ctx, camX, time) {
   ctx.beginPath();
   ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
   ctx.fill();
-  // Distant mountain silhouettes, parallaxed against the camera.
+  // Distant mountain silhouettes, parallaxed against the camera. Peak
+  // heights vary per ridge segment (a deterministic hash of the segment
+  // index), so the range reads as real terrain instead of one triangle
+  // stamped four times.
+  const ridgeHash = (n) => {
+    const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
   ctx.fillStyle = 'rgba(38, 58, 110, 0.55)';
   ctx.beginPath();
   ctx.moveTo(0, 470);
   const base = -((camX * 0.25) % 640);
+  const period0 = Math.floor((camX * 0.25) / 640);
   for (let i = -1; i < 4; i++) {
     const x = base + i * 640;
-    ctx.lineTo(x + 120, 300);
-    ctx.lineTo(x + 260, 430);
-    ctx.lineTo(x + 380, 320);
+    const p = period0 + i;
+    ctx.lineTo(x + 120, 300 + ridgeHash(p) * 70);
+    ctx.lineTo(x + 260, 430 - ridgeHash(p + 7) * 50);
+    ctx.lineTo(x + 380, 320 + ridgeHash(p + 13) * 60);
     ctx.lineTo(x + 520, 470);
   }
   ctx.lineTo(VIEW.width, 470);
+  ctx.lineTo(VIEW.width, VIEW.height);
+  ctx.lineTo(0, VIEW.height);
+  ctx.closePath();
+  ctx.fill();
+  // A nearer ridge, darker and lower, for depth between the far range
+  // and the sea.
+  ctx.fillStyle = 'rgba(28, 44, 88, 0.7)';
+  ctx.beginPath();
+  ctx.moveTo(0, 520);
+  const base2 = -((camX * 0.4) % 430);
+  const period1 = Math.floor((camX * 0.4) / 430);
+  for (let i = -1; i < 5; i++) {
+    const x = base2 + i * 430;
+    const p = period1 + i;
+    ctx.lineTo(x + 90, 400 + ridgeHash(p + 21) * 45);
+    ctx.lineTo(x + 210, 460 - ridgeHash(p + 29) * 30);
+    ctx.lineTo(x + 330, 520);
+  }
+  ctx.lineTo(VIEW.width, 520);
   ctx.lineTo(VIEW.width, VIEW.height);
   ctx.lineTo(0, VIEW.height);
   ctx.closePath();
@@ -250,7 +278,10 @@ function drawRings(ctx, world, camX, time) {
     const x = ring.x - camX;
     if (x < -80 || x > VIEW.width + 80) continue;
     const pulse = 1 + Math.sin(time * 3 + ring.x * 0.01) * 0.06;
-    const r = ring.radius * pulse;
+    // Drawn a touch larger than the collision radius, so a ring ahead
+    // reads clearly at a glance; the hit test in main.js still uses
+    // ring.radius, so gameplay is unchanged.
+    const r = ring.radius * pulse * 1.15;
     const glow = ctx.createRadialGradient(x, ring.y, r * 0.4, x, ring.y, r * 1.5);
     glow.addColorStop(0, 'rgba(255, 195, 87, 0.35)');
     glow.addColorStop(1, 'rgba(255, 195, 87, 0)');
@@ -335,6 +366,10 @@ function drawPlane(ctx, plane, camX, time) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-plane.pitch);
+  // Drawn 1.6x larger than the world scale: the courier must read as the
+  // hero of the frame at a glance, not a speck over the sea. The HUD is
+  // drawn in screen space afterwards, so it is not affected.
+  ctx.scale(1.6, 1.6);
   // Shadow on the water/ground below, for depth.
   ctx.restore();
   const ground = plane._groundY !== undefined ? plane._groundY : WORLD.seaLevel;
@@ -343,12 +378,13 @@ function drawPlane(ctx, plane, camX, time) {
     const alpha = 0.28 * (1 - heightAbove / 260);
     ctx.fillStyle = `rgba(10, 30, 50, ${alpha.toFixed(3)})`;
     ctx.beginPath();
-    ctx.ellipse(x, ground + 6, 34 * (1 - heightAbove / 520), 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, ground + 6, 54 * (1 - heightAbove / 520), 8, 0, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-plane.pitch);
+  ctx.scale(1.6, 1.6);
   // Tail.
   ctx.fillStyle = PLANE_TAIL;
   ctx.beginPath();
